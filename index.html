@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Buku Sedekah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #100F0D;
+    --bg-elev: #17150F;
+    --surface: #1C1A15;
+    --surface-2: #242019;
+    --border: #33301F;
+    --border-soft: #2A271C;
+    --gold: #D4AF37;
+    --gold-soft: #E9CC6E;
+    --gold-dim: #8C7530;
+    --text: #F3EEDF;
+    --text-soft: #A69C87;
+    --text-faint: #6E6553;
+    --green: #6FA37C;
+    --rust: #C2725A;
+    --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 12px 32px rgba(0,0,0,0.45);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(212,175,55,0.07), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--gold-dim); color:var(--bg);}
+  h1,h2,h3{ font-family:'Fraunces', serif; margin:0; }
+
+  /* ---------- Loading ---------- */
+  #loadingScreen{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:var(--bg); z-index:100;
+  }
+  .ink-spinner{
+    width:32px;height:32px;border-radius:50%;
+    border:2.5px solid var(--border); border-top-color:var(--gold);
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---------- Login ---------- */
+  #loginScreen{
+    min-height:100vh; display:none; align-items:center; justify-content:center; padding:24px;
+  }
+  .login-card{
+    width:100%; max-width:400px; background:var(--surface);
+    border:1px solid var(--border); border-radius:8px; box-shadow:var(--shadow);
+    padding:40px 36px 34px; position:relative; overflow:hidden;
+  }
+  .login-seal{
+    width:44px; height:44px; border-radius:50%; border:1.5px solid var(--gold-dim);
+    display:flex; align-items:center; justify-content:center; margin-bottom:20px;
+    color:var(--gold); font-family:'Fraunces',serif; font-size:19px; font-weight:600;
+  }
+  .login-eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.16em;
+    text-transform:uppercase; color:var(--gold-dim); margin:0 0 8px;
+  }
+  .login-title{
+    font-size:28px; font-weight:600; margin:0 0 6px; color:var(--text);
+  }
+  .login-sub{ font-size:13.5px; color:var(--text-soft); margin:0 0 28px; line-height:1.5; }
+  .field{ margin-bottom:16px; }
+  .field label{
+    display:block; font-size:11.5px; font-weight:600; color:var(--text-soft);
+    margin-bottom:7px; text-transform:uppercase; letter-spacing:0.06em;
+  }
+  .field input{
+    width:100%; padding:12px 13px; border:1px solid var(--border); border-radius:5px;
+    background:var(--bg-elev); font-family:'IBM Plex Sans', sans-serif; font-size:14.5px; color:var(--text);
+  }
+  .field input:focus{ outline:none; border-color:var(--gold-dim); box-shadow:0 0 0 3px rgba(212,175,55,0.12); }
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    border:none; border-radius:5px; font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600; font-size:14px; cursor:pointer; padding:12px 18px;
+    transition:transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+  }
+  .btn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{
+    background:linear-gradient(180deg, var(--gold-soft), var(--gold)); color:#1A1508; width:100%; margin-top:6px;
+  }
+  .btn-primary:hover{ opacity:0.92; }
+  .btn-ghost{ background:transparent; color:var(--gold-soft); border:1px solid var(--border); }
+  .btn-ghost:hover{ border-color:var(--gold-dim); background:rgba(212,175,55,0.06); }
+  .btn-small{ padding:8px 13px; font-size:12.5px; }
+  .login-error{
+    background:rgba(194,114,90,0.1); border:1px solid var(--rust); color:#E3A28E;
+    font-size:13px; padding:10px 12px; border-radius:5px; margin-bottom:16px; display:none;
+  }
+
+  /* ---------- App shell ---------- */
+  #appScreen{ display:none; min-height:100vh; flex-direction:column; }
+  .cover-bar{
+    border-bottom:1px solid var(--border-soft);
+    padding:22px 20px 0;
+    background:linear-gradient(180deg, rgba(212,175,55,0.04), transparent);
+  }
+  .cover-inner{ max-width:780px; margin:0 auto; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-seal{
+    width:38px; height:38px; border-radius:50%; border:1.5px solid var(--gold-dim);
+    display:flex; align-items:center; justify-content:center; color:var(--gold); font-family:'Fraunces',serif; font-weight:600; font-size:16px; flex-shrink:0;
+  }
+  .cover-eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.16em;
+    text-transform:uppercase; color:var(--gold-dim); margin:0 0 3px;
+  }
+  .cover-title{ font-size:22px; font-weight:600; color:var(--text); }
+  .cover-date{ font-size:12.5px; color:var(--text-faint); margin-top:2px; }
+  .logout-link{
+    background:transparent; border:1px solid var(--border); color:var(--text-soft);
+    font-size:12px; padding:8px 13px; border-radius:5px; cursor:pointer; font-family:'IBM Plex Sans',sans-serif;
+    white-space:nowrap;
+  }
+  .logout-link:hover{ border-color:var(--gold-dim); color:var(--gold-soft); }
+
+  .tabs{ max-width:780px; margin:22px auto 0; display:flex; gap:26px; padding:0 20px; }
+  .tab-btn{
+    background:none; color:var(--text-faint); border:none; padding:0 0 13px;
+    font-family:'IBM Plex Sans',sans-serif; font-weight:600; font-size:13.5px; cursor:pointer;
+    border-bottom:2px solid transparent; letter-spacing:0.01em;
+  }
+  .tab-btn.active{ color:var(--gold-soft); border-bottom-color:var(--gold); }
+  .tab-btn:hover:not(.active){ color:var(--text-soft); }
+
+  main{ flex:1; max-width:780px; margin:0 auto; width:100%; padding:26px 20px 70px; }
+  .panel{ display:none; }
+  .panel.active{ display:block; animation:fadeIn 0.25s ease; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  .section-label{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--text-faint); margin:0 0 12px;
+  }
+
+  .card{
+    background:var(--surface); border:1px solid var(--border-soft); border-radius:8px;
+    padding:22px; margin-bottom:22px; box-shadow:var(--shadow);
+  }
+
+  .add-row{ display:flex; gap:10px; }
+  .add-row input{
+    flex:1; padding:13px 14px; border:1px solid var(--border); border-radius:6px;
+    background:var(--bg-elev); font-family:'IBM Plex Mono', monospace; font-size:16px; color:var(--text);
+  }
+  .add-row input::placeholder{ color:var(--text-faint); }
+  .add-row input:focus{ outline:none; border-color:var(--gold-dim); box-shadow:0 0 0 3px rgba(212,175,55,0.1); }
+  .add-row .btn{ background:linear-gradient(180deg, var(--gold-soft), var(--gold)); color:#1A1508; padding:0 20px; font-weight:700; }
+  .add-row .btn:hover{ opacity:0.92; }
+
+  table.ledger{ width:100%; border-collapse:collapse; margin-top:18px; }
+  table.ledger th{
+    text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em;
+    color:var(--text-faint); font-weight:600; padding:6px 6px; border-bottom:1px solid var(--border-soft);
+  }
+  table.ledger td{
+    padding:11px 6px; font-size:14px; border-bottom:1px solid var(--border-soft); vertical-align:middle; color:var(--text);
+  }
+  table.ledger td.num{ font-family:'IBM Plex Mono', monospace; color:var(--text-faint); }
+  table.ledger td.amt{ font-family:'IBM Plex Mono', monospace; text-align:right; }
+  .del-btn{
+    background:none; border:none; cursor:pointer; color:var(--text-faint); font-size:15px; padding:2px 6px; border-radius:4px;
+  }
+  .del-btn:hover{ color:var(--rust); }
+  .empty-row td{ text-align:center; color:var(--text-faint); font-style:italic; padding:22px 6px; border-bottom:none; }
+
+  .totals{ margin-top:16px; padding-top:16px; border-top:1px solid var(--border); }
+  .totals-row{ display:flex; justify-content:space-between; padding:6px 0; font-size:14.5px; color:var(--text-soft); }
+  .totals-row.main{ font-weight:600; color:var(--text); }
+  .totals-row .amt{ font-family:'IBM Plex Mono', monospace; }
+  .sedekah-row{ color:var(--gold-soft); font-weight:700; font-size:18px; }
+  .sedekah-row .amt{ font-size:19px; }
+
+  .status-block{
+    margin-top:20px; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+  }
+
+  /* Signature element: seal badge */
+  .seal{
+    display:inline-flex; align-items:center; gap:8px; font-family:'IBM Plex Mono', monospace;
+    font-weight:600; font-size:12px; letter-spacing:0.04em; text-transform:uppercase;
+    padding:7px 14px 7px 8px; border-radius:999px;
+  }
+  .seal .ring{
+    width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:11px; flex-shrink:0;
+  }
+  .seal.paid{ background:rgba(111,163,124,0.1); border:1px solid rgba(111,163,124,0.35); color:var(--green); }
+  .seal.paid .ring{ border:1.5px solid var(--green); color:var(--green); }
+  .seal.unpaid{ background:rgba(194,114,90,0.08); border:1px solid rgba(194,114,90,0.3); color:var(--rust); }
+  .seal.unpaid .ring{ border:1.5px solid var(--rust); }
+  .seal.small{ font-size:10.5px; padding:5px 11px 5px 6px; }
+  .seal.small .ring{ width:16px; height:16px; font-size:9px; }
+
+  /* History */
+  .day-card{
+    background:var(--surface); border:1px solid var(--border-soft); border-radius:8px;
+    padding:15px 18px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between;
+    gap:12px; flex-wrap:wrap; transition:border-color 0.15s ease;
+  }
+  .day-card:hover{ border-color:var(--border); }
+  .day-left{ min-width:160px; }
+  .day-date{ font-family:'Fraunces', serif; font-size:15.5px; font-weight:600; color:var(--text); }
+  .day-meta{ font-size:11.5px; color:var(--text-faint); margin-top:3px; }
+  .day-mid{ text-align:right; }
+  .day-total{ font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--text-faint); }
+  .day-sedekah{ font-family:'IBM Plex Mono', monospace; font-size:16px; font-weight:700; color:var(--gold-soft); }
+  .day-right{ display:flex; align-items:center; gap:10px; }
+
+  /* Recap */
+  .recap-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:22px; }
+  .recap-card{
+    background:var(--surface); border:1px solid var(--border-soft); border-radius:8px; padding:18px;
+  }
+  .recap-card .rc-label{ font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-faint); }
+  .recap-card .rc-value{ font-family:'Fraunces', serif; font-size:25px; font-weight:600; color:var(--gold-soft); margin-top:8px; }
+  .recap-card .rc-sub{ font-size:11.5px; color:var(--text-faint); margin-top:3px; }
+  .recap-card.outstanding{ grid-column:1/-1; }
+  .recap-card.outstanding .rc-value{ color:var(--rust); }
+
+  .bar-chart{ display:flex; align-items:flex-end; gap:9px; height:120px; margin-top:16px; }
+  .bar-col{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
+  .bar{ width:100%; background:linear-gradient(180deg, var(--gold-soft), var(--gold-dim)); border-radius:3px 3px 0 0; min-height:2px; }
+  .bar-label{ font-size:9.5px; color:var(--text-faint); margin-top:8px; font-family:'IBM Plex Mono',monospace; }
+
+  .outstanding-list{ margin-top:16px; display:flex; flex-direction:column; gap:8px; }
+  .out-row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:11px 4px; border-bottom:1px solid var(--border-soft); flex-wrap:wrap;
+  }
+  .out-row:last-child{ border-bottom:none; }
+  .out-date{ font-size:13.5px; color:var(--text); font-weight:500; }
+  .out-mid{ text-align:right; }
+  .out-income{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--text-faint); }
+  .out-sedekah{ font-family:'IBM Plex Mono', monospace; font-size:14.5px; color:var(--rust); font-weight:600; }
+
+  .empty-state{ text-align:center; padding:44px 20px; color:var(--text-faint); }
+  .empty-state .es-title{ font-family:'Fraunces', serif; font-size:18px; color:var(--text); margin-bottom:6px; }
+
+  @media (max-width:480px){
+    .recap-grid{ grid-template-columns:1fr; }
+    .cover-title{ font-size:19px; }
+    table.ledger th:nth-child(1), table.ledger td:nth-child(1){ display:none; }
+    .tabs{ gap:18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loadingScreen"><div class="ink-spinner"></div></div>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-seal">S</div>
+    <p class="login-eyebrow">Buku Sedekah</p>
+    <h1 class="login-title">Masuk ke akun</h1>
+    <p class="login-sub">Catat penghasilan harian, sisihkan 2,5% untuk sedekah.</p>
+    <div class="login-error" id="loginError"></div>
+    <div class="field">
+      <label for="emailInput">Email</label>
+      <input id="emailInput" type="email" autocomplete="username" placeholder="nama@email.com" />
+    </div>
+    <div class="field">
+      <label for="passInput">Kata Sandi</label>
+      <input id="passInput" type="password" autocomplete="current-password" placeholder="••••••••" />
+    </div>
+    <button class="btn btn-primary" id="loginBtn">Masuk</button>
+  </div>
+</div>
+
+<div id="appScreen">
+  <div class="cover-bar">
+    <div class="cover-inner">
+      <div class="brand">
+        <div class="brand-seal">S</div>
+        <div>
+          <p class="cover-eyebrow">Buku Sedekah</p>
+          <h1 class="cover-title">Catatan Harian</h1>
+        </div>
+      </div>
+      <button class="logout-link" id="logoutBtn">Keluar</button>
+    </div>
+    <div class="cover-date" id="todayDateLabel" style="max-width:780px;margin:10px auto 0;padding:0 4px;"></div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="today">Input Harian</button>
+      <button class="tab-btn" data-tab="history">Riwayat</button>
+      <button class="tab-btn" data-tab="recap">Rekap</button>
+    </div>
+  </div>
+
+  <main>
+    <!-- TODAY -->
+    <section class="panel active" id="panel-today">
+      <p class="section-label">Catat Penghasilan Bersih</p>
+      <div class="card">
+        <div class="field" style="margin-bottom:14px;">
+          <label for="entryDateInput">Untuk Tanggal</label>
+          <input id="entryDateInput" type="date" />
+          <div id="entryDateLabel" style="font-size:12.5px; color:var(--gold-dim); margin-top:6px; font-weight:600;"></div>
+        </div>
+        <div class="add-row">
+          <input id="amountInput" type="number" inputmode="numeric" placeholder="Rp 0 (boleh minus jika rugi)" step="1000" />
+          <button class="btn" id="addBtn">+ Tambah</button>
+        </div>
+
+        <table class="ledger">
+          <thead>
+            <tr><th style="width:28px;">No</th><th>Waktu Input</th><th style="text-align:right;">Nominal</th><th style="width:36px;"></th></tr>
+          </thead>
+          <tbody id="todayEntriesBody"></tbody>
+        </table>
+
+        <div class="totals">
+          <div class="totals-row main">
+            <span>Total Penghasilan</span>
+            <span class="amt" id="todayTotal">Rp 0</span>
+          </div>
+          <div class="totals-row sedekah-row">
+            <span>Sedekah (2,5%)</span>
+            <span class="amt" id="todaySedekah">Rp 0</span>
+          </div>
+        </div>
+
+        <div class="status-block">
+          <span class="seal unpaid" id="todayStamp"><span class="ring">✕</span>Belum Setor</span>
+          <button class="btn btn-ghost btn-small" id="toggleStatusBtn">Tandai Sudah Disetor</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="panel" id="panel-history">
+      <p class="section-label">Riwayat Harian</p>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- RECAP -->
+    <section class="panel" id="panel-recap">
+      <p class="section-label">Rekap</p>
+      <div class="recap-grid">
+        <div class="recap-card">
+          <div class="rc-label">Sedekah 7 Hari Terakhir</div>
+          <div class="rc-value" id="weekSedekah">Rp 0</div>
+          <div class="rc-sub" id="weekIncome">dari Rp 0 penghasilan</div>
+        </div>
+        <div class="recap-card">
+          <div class="rc-label">Sedekah Bulan Ini</div>
+          <div class="rc-value" id="monthSedekah">Rp 0</div>
+          <div class="rc-sub" id="monthIncome">dari Rp 0 penghasilan</div>
+        </div>
+        <div class="recap-card outstanding">
+          <div class="rc-label">Sedekah Belum Disetor (Semua Waktu)</div>
+          <div class="rc-value" id="outstandingSedekah">Rp 0</div>
+          <div class="rc-sub" id="outstandingSub">dari 0 hari</div>
+          <div class="outstanding-list" id="outstandingList"></div>
+        </div>
+      </div>
+
+      <p class="section-label">Sedekah per Hari — 7 Hari Terakhir</p>
+      <div class="card">
+        <div class="bar-chart" id="barChart"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+import {
+  getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot,
+  query, orderBy, limit, setDoc
+} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAB8ykZQjAbGZY8DGEzXseANasG8muIOMI",
+  authDomain: "dashboardsedekah.firebaseapp.com",
+  projectId: "dashboardsedekah",
+  storageBucket: "dashboardsedekah.firebasestorage.app",
+  messagingSenderId: "352533219299",
+  appId: "1:352533219299:web:c28569000214095c8742d6",
+  measurementId: "G-JR6CSKW465"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const RATE = 0.025;
+
+// ---------- helpers ----------
+function getDateKey(d = new Date()){
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function formatRupiah(n){
+  const sign = n < 0 ? '-' : '';
+  return sign + 'Rp ' + Math.round(Math.abs(n)).toLocaleString('id-ID');
+}
+function formatDateLabel(dateKey, opts={}){
+  const [y,m,d] = dateKey.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  return dt.toLocaleDateString('id-ID', { weekday: opts.short ? undefined : 'long', day:'numeric', month:'long', year:'numeric' });
+}
+function formatTime(ms){
+  return new Date(ms).toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+}
+function addDaysKey(dateKey, delta){
+  const [y,m,d] = dateKey.split('-').map(Number);
+  const dt = new Date(y, m-1, d + delta);
+  return getDateKey(dt);
+}
+
+// ---------- state ----------
+let currentUid = null;
+let entries = [];      // all entries, newest first
+let statuses = {};     // dateKey -> { disetor, disetorAt }
+let unsubEntries = null;
+let unsubStatus = null;
+
+const todayKey = getDateKey();
+let viewingDateKey = todayKey; // tanggal yang sedang dipilih di panel input
+
+// ---------- DOM refs ----------
+const loadingScreen = document.getElementById('loadingScreen');
+const loginScreen = document.getElementById('loginScreen');
+const appScreen = document.getElementById('appScreen');
+const loginError = document.getElementById('loginError');
+
+document.getElementById('todayDateLabel').textContent = formatDateLabel(todayKey);
+
+const entryDateInput = document.getElementById('entryDateInput');
+entryDateInput.value = todayKey;
+entryDateInput.max = todayKey;
+document.getElementById('entryDateLabel').textContent = formatDateLabel(viewingDateKey);
+
+entryDateInput.addEventListener('change', () => {
+  viewingDateKey = entryDateInput.value || todayKey;
+  document.getElementById('entryDateLabel').textContent = formatDateLabel(viewingDateKey);
+  renderAll();
+});
+
+// ---------- auth ----------
+document.getElementById('loginBtn').addEventListener('click', doLogin);
+document.getElementById('passInput').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
+
+function doLogin(){
+  const email = document.getElementById('emailInput').value.trim();
+  const pass = document.getElementById('passInput').value;
+  loginError.style.display = 'none';
+  if(!email || !pass){
+    loginError.textContent = 'Isi email dan kata sandi terlebih dahulu.';
+    loginError.style.display = 'block';
+    return;
+  }
+  signInWithEmailAndPassword(auth, email, pass).catch(err => {
+    loginError.textContent = 'Gagal masuk: periksa kembali email dan kata sandi.';
+    loginError.style.display = 'block';
+  });
+}
+
+document.getElementById('logoutBtn').addEventListener('click', () => signOut(auth));
+
+onAuthStateChanged(auth, (user) => {
+  loadingScreen.style.display = 'none';
+  if(user){
+    currentUid = user.uid;
+    loginScreen.style.display = 'none';
+    appScreen.style.display = 'flex';
+    subscribeData();
+  } else {
+    currentUid = null;
+    appScreen.style.display = 'none';
+    loginScreen.style.display = 'flex';
+    if(unsubEntries) unsubEntries();
+    if(unsubStatus) unsubStatus();
+  }
+});
+
+// ---------- data subscriptions ----------
+function subscribeData(){
+  const entriesQuery = query(
+    collection(db, 'users', currentUid, 'entries'),
+    orderBy('localTime', 'desc'),
+    limit(2000)
+  );
+  unsubEntries = onSnapshot(entriesQuery, (snap) => {
+    entries = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAll();
+  });
+
+  unsubStatus = onSnapshot(collection(db, 'users', currentUid, 'sedekahStatus'), (snap) => {
+    statuses = {};
+    snap.docs.forEach(d => { statuses[d.id] = d.data(); });
+    renderAll();
+  });
+}
+
+// ---------- add / delete entry ----------
+document.getElementById('addBtn').addEventListener('click', addEntry);
+document.getElementById('amountInput').addEventListener('keydown', e => { if(e.key === 'Enter') addEntry(); });
+
+async function addEntry(){
+  const input = document.getElementById('amountInput');
+  const amount = Number(input.value);
+  if(!amount || amount === 0) return;
+  input.value = '';
+  await addDoc(collection(db, 'users', currentUid, 'entries'), {
+    amount,
+    localTime: Date.now(),
+    dateKey: viewingDateKey
+  });
+}
+
+async function deleteEntry(id){
+  await deleteDoc(doc(db, 'users', currentUid, 'entries', id));
+}
+
+// ---------- status toggle ----------
+document.getElementById('toggleStatusBtn').addEventListener('click', () => toggleStatus(viewingDateKey));
+
+async function toggleStatus(dateKey){
+  const current = statuses[dateKey]?.disetor || false;
+  await setDoc(doc(db, 'users', currentUid, 'sedekahStatus', dateKey), {
+    disetor: !current,
+    disetorAt: !current ? Date.now() : null
+  }, { merge: true });
+}
+
+// ---------- grouping ----------
+function groupByDate(){
+  const map = {};
+  entries.forEach(e => {
+    if(!map[e.dateKey]) map[e.dateKey] = { total: 0, count: 0, items: [] };
+    map[e.dateKey].total += e.amount;
+    map[e.dateKey].count += 1;
+    map[e.dateKey].items.push(e);
+  });
+  return map;
+}
+
+// ---------- tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- render ----------
+function renderAll(){
+  const grouped = groupByDate();
+  renderToday(grouped);
+  renderHistory(grouped);
+  renderRecap(grouped);
+}
+
+function renderToday(grouped){
+  const day = grouped[viewingDateKey] || { total:0, items:[] };
+  const tbody = document.getElementById('todayEntriesBody');
+  tbody.innerHTML = '';
+
+  if(day.items.length === 0){
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="4">Belum ada catatan untuk tanggal ini.</td></tr>`;
+  } else {
+    const sorted = [...day.items].sort((a,b) => a.localTime - b.localTime);
+    sorted.forEach((item, idx) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="num">${idx+1}</td>
+        <td>${formatTime(item.localTime)}</td>
+        <td class="amt">${formatRupiah(item.amount)}</td>
+        <td><button class="del-btn" data-id="${item.id}" title="Hapus" aria-label="Hapus entri">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+    tbody.querySelectorAll('.del-btn').forEach(b => {
+      b.addEventListener('click', () => deleteEntry(b.dataset.id));
+    });
+  }
+
+  const total = day.total;
+  const sedekah = Math.max(0, total * RATE);
+  document.getElementById('todayTotal').textContent = formatRupiah(total);
+  document.getElementById('todaySedekah').textContent = formatRupiah(sedekah);
+
+  const paid = statuses[viewingDateKey]?.disetor || false;
+  const stamp = document.getElementById('todayStamp');
+  stamp.innerHTML = paid ? '<span class="ring">✓</span>Lunas' : '<span class="ring">✕</span>Belum Setor';
+  stamp.className = 'seal ' + (paid ? 'paid' : 'unpaid');
+  document.getElementById('toggleStatusBtn').textContent = paid ? 'Batalkan Status' : 'Tandai Sudah Disetor';
+}
+
+function renderHistory(grouped){
+  const list = document.getElementById('historyList');
+  const keys = Object.keys(grouped).sort().reverse();
+
+  if(keys.length === 0){
+    list.innerHTML = `<div class="empty-state"><div class="es-title">Belum ada riwayat</div>Catatan harian akan muncul di sini.</div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  keys.forEach(key => {
+    const day = grouped[key];
+    const sedekah = Math.max(0, day.total * RATE);
+    const paid = statuses[key]?.disetor || false;
+    const isToday = key === todayKey;
+
+    const row = document.createElement('div');
+    row.className = 'day-card';
+    row.innerHTML = `
+      <div class="day-left">
+        <div class="day-date">${isToday ? 'Hari ini · ' : ''}${formatDateLabel(key, {short:true})}</div>
+        <div class="day-meta">${day.count} transaksi</div>
+      </div>
+      <div class="day-mid">
+        <div class="day-total">${formatRupiah(day.total)}</div>
+        <div class="day-sedekah">${formatRupiah(sedekah)}</div>
+      </div>
+      <div class="day-right">
+        <span class="seal small ${paid ? 'paid' : 'unpaid'}"><span class="ring">${paid ? '✓' : '✕'}</span>${paid ? 'Lunas' : 'Belum'}</span>
+        <button class="btn btn-ghost btn-small" data-key="${key}">${paid ? 'Batalkan' : 'Setor'}</button>
+      </div>
+    `;
+    row.querySelector('button[data-key]').addEventListener('click', () => toggleStatus(key));
+    list.appendChild(row);
+  });
+}
+
+function renderRecap(grouped){
+  const keys = Object.keys(grouped);
+
+  // last 7 days (including today)
+  const last7Keys = [];
+  for(let i = 0; i < 7; i++) last7Keys.push(addDaysKey(todayKey, -i));
+
+  let weekIncome = 0;
+  last7Keys.forEach(k => { if(grouped[k]){ weekIncome += grouped[k].total; } });
+  const weekSedekah = Math.max(0, weekIncome * RATE);
+
+  document.getElementById('weekSedekah').textContent = formatRupiah(weekSedekah);
+  document.getElementById('weekIncome').textContent = 'dari ' + formatRupiah(weekIncome) + ' penghasilan';
+
+  // current month
+  const monthPrefix = todayKey.slice(0,7);
+  let monthIncome = 0;
+  keys.forEach(k => { if(k.startsWith(monthPrefix)) monthIncome += grouped[k].total; });
+  const monthSedekah = Math.max(0, monthIncome * RATE);
+  document.getElementById('monthSedekah').textContent = formatRupiah(monthSedekah);
+  document.getElementById('monthIncome').textContent = 'dari ' + formatRupiah(monthIncome) + ' penghasilan';
+
+  // outstanding (not yet disetor), all time — with per-date breakdown
+  let outstanding = 0;
+  const outstandingDates = [];
+  keys.sort().reverse().forEach(k => {
+    const paid = statuses[k]?.disetor || false;
+    const sedekah = Math.max(0, grouped[k].total * RATE);
+    if(!paid && sedekah > 0){
+      outstanding += sedekah;
+      outstandingDates.push({ key: k, income: grouped[k].total, sedekah });
+    }
+  });
+  document.getElementById('outstandingSedekah').textContent = formatRupiah(outstanding);
+  document.getElementById('outstandingSub').textContent = 'dari ' + outstandingDates.length + ' hari';
+
+  const listEl = document.getElementById('outstandingList');
+  if(outstandingDates.length === 0){
+    listEl.innerHTML = `<div style="padding-top:14px; font-size:12.5px; color:var(--text-faint);">Tidak ada tunggakan — semua sedekah sudah disetor.</div>`;
+  } else {
+    listEl.innerHTML = outstandingDates.map(d => `
+      <div class="out-row">
+        <div class="out-date">${d.key === todayKey ? 'Hari ini · ' : ''}${formatDateLabel(d.key, {short:true})}</div>
+        <div class="out-mid">
+          <div class="out-income">${formatRupiah(d.income)} pendapatan</div>
+          <div class="out-sedekah">${formatRupiah(d.sedekah)}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // bar chart, oldest -> newest (7 days)
+  const chartKeys = [...last7Keys].reverse();
+  const values = chartKeys.map(k => Math.max(0, (grouped[k]?.total || 0) * RATE));
+  const max = Math.max(...values, 1);
+  const chart = document.getElementById('barChart');
+  chart.innerHTML = '';
+  chartKeys.forEach((k, i) => {
+    const h = Math.max((values[i] / max) * 100, values[i] > 0 ? 4 : 0);
+    const [,, d] = k.split('-');
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    col.innerHTML = `<div class="bar" style="height:${h}%" title="${formatRupiah(values[i])}"></div><div class="bar-label">${d}</div>`;
+    chart.appendChild(col);
+  });
+}
+</script>
+</body>
+</html>
